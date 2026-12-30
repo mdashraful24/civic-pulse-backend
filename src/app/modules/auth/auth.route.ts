@@ -17,8 +17,8 @@ import { AuthController } from "./auth.controller";
 import {
 	changePasswordSchema,
 	forgotPasswordSchema,
+	googleAccessTokenSchema,
 	googleCallbackQuerySchema,
-	googleIdTokenSchema,
 	loginSchema,
 	registerSchema,
 	resendOtpSchema,
@@ -34,8 +34,8 @@ router.post(
 	"/google",
 	authLimiter,
 	oauthLimiter,
-	validateBody(googleIdTokenSchema),
-	AuthController.googleIdTokenSignIn,
+	validateBody(googleAccessTokenSchema),
+	AuthController.googleAccessTokenSignIn,
 );
 
 router.get("/google", authLimiter, oauthLimiter, AuthController.googleStart);

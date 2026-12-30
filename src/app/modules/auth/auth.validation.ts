@@ -73,8 +73,8 @@ export const resetPasswordSchema = z.strictObject({
 	newPassword: strongPasswordSchema,
 });
 
-export const googleIdTokenSchema = z.strictObject({
-	idToken: z
+export const googleAccessTokenSchema = z.strictObject({
+	accessToken: z
 		.string()
 		.trim()
 		.min(1, "Google sign-in token is required.")
@@ -99,5 +99,5 @@ export type ResendOtpInput = z.infer<typeof resendOtpSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
-export type GoogleIdTokenInput = z.infer<typeof googleIdTokenSchema>;
+export type GoogleAccessTokenInput = z.infer<typeof googleAccessTokenSchema>;
 export type GoogleCallbackQuery = z.infer<typeof googleCallbackQuerySchema>;

@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import config from "../../config";
-import logger from "../../logger";
 import { redisClient } from "../../lib/redis";
+import logger from "../../logger";
 import { AppError } from "../../utils/AppError";
 
 const AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -29,7 +29,7 @@ export const isGoogleConfigured = (): boolean =>
 			config.google_redirect_uri,
 	);
 
-export const isGoogleIdTokenConfigured = (): boolean =>
+export const isGoogleClientIdConfigured = (): boolean =>
 	Boolean(config.google_client_id);
 
 const stateKey = (state: string) => `civicpulse-oauth-state:${state}`;
@@ -176,7 +176,7 @@ const fetchGoogleProfile = async (
 export const verifyGoogleIdToken = async (
 	idToken: string,
 ): Promise<GoogleProfile> => {
-	if (!isGoogleIdTokenConfigured()) {
+	if (!isGoogleClientIdConfigured()) {
 		throw new AppError(503, "Google sign-in is not configured on this server.");
 	}
 
@@ -218,6 +218,52 @@ export const verifyGoogleIdToken = async (
 	}
 
 	return payload;
+};
+
+export const verifyGoogleAccessToken = async (
+	accessToken: string,
+): Promise<GoogleProfile> => {
+	if (!isGoogleClientIdConfigured()) {
+		throw new AppError(503, "Google sign-in is not configured on this server.");
+	}
+
+	let tokenInfo: Awaited<ReturnType<OAuth2Client["getTokenInfo"]>>;
+
+	try {
+		const client = new OAuth2Client({ clientId: config.google_client_id });
+		tokenInfo = await client.getTokenInfo(accessToken);
+	} catch (error) {
+		logger.warn(
+			`Google access token verification failed: ${error instanceof Error ? error.message : "unknown error"}`,
+		);
+		throw AppError.unauthorized("Invalid or expired Google access token.");
+	}
+
+	if (tokenInfo.aud !== config.google_client_id) {
+		throw AppError.unauthorized(
+			"Google access token was issued for a different client.",
+		);
+	}
+
+	const profile = await fetchGoogleProfile(accessToken);
+	const googleId =
+		(typeof profile.sub === "string" && profile.sub) ||
+		tokenInfo.user_id ||
+		tokenInfo.sub;
+
+	if (
+		typeof googleId !== "string" ||
+		!googleId ||
+		typeof profile.email !== "string"
+	) {
+		throw AppError.unauthorized("Google account information is incomplete.");
+	}
+
+	if (profile.email_verified !== true) {
+		throw AppError.forbidden("A verified Google email is required to sign in.");
+	}
+
+	return { ...profile, sub: googleId };
 };
 
 export const exchangeGoogleCode = async (

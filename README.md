@@ -20,10 +20,12 @@ described in *Civic Pulse Project Proposal*:
 
 Registration sends a 6-digit code by email and the account is only created once
 that code is confirmed. Authentication supports email/password and optional
-Google OAuth2 sign-in. Google credentials are entirely server-side; the flow uses
-PKCE and single-use Redis state, links only verified Google emails, and reuses the
-same HTTP-only session cookies. Email is used for registration/reset OTPs and
-transactional job emails; there are no marketing, push or notification emails.
+Google popup or redirect sign-in. The public client ID is used in the browser;
+the redirect flow's client secret and token verification remain server-side.
+Both flows link only verified Google emails and reuse the same HTTP-only
+session cookies. The redirect flow uses PKCE and single-use Redis state. Email
+is used for registration/reset OTPs and transactional job emails; there are no
+marketing, push or notification emails.
 
 ---
 
@@ -144,7 +146,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 | `CLOUDINARY_CLOUD_NAME` | unset | Cloudinary cloud name (all three required for uploads) |
 | `CLOUDINARY_API_KEY` | unset | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | unset | Cloudinary API secret |
-| `GOOGLE_CLIENT_ID` | unset | Public Google client id; enough for ID-token sign-in |
+| `GOOGLE_CLIENT_ID` | unset | Public Google client id; enough for popup sign-in |
 | `GOOGLE_CLIENT_SECRET` | unset | Optional; only needed for the redirect/PKCE flow |
 | `GOOGLE_REDIRECT_URI` | unset | Optional backend callback for the redirect/PKCE flow |
 | `OAUTH_STATE_TTL_SECONDS` | `600` | Optional lifetime of redirect/PKCE state in Redis |
@@ -430,12 +432,15 @@ curl -X POST http://localhost:5000/api/auth/register \
 
 #### Google sign-in
 
-`GET /api/auth/google/status` reports `enabled`, `idTokenEnabled` and
-`redirectEnabled`. `POST /api/auth/google` accepts `{ "idToken": "..." }` from
-Google Identity Services, verifies it with `GOOGLE_CLIENT_ID`, links or creates
-a verified account and sets the same auth cookies as password login. The client
-uses `NEXT_PUBLIC_GOOGLE_CLIENT_ID` with the same value; no client secret,
-redirect URI or callback route is needed for this flow.
+`GET /api/auth/google/status` reports `enabled`, `popupEnabled` and
+`redirectEnabled`. The custom client button opens a Google popup and sends its
+access token to `POST /api/auth/google` as `{ "accessToken": "..." }`. The
+server verifies the token was issued to `GOOGLE_CLIENT_ID`, retrieves the
+verified Google profile, links or creates the account and sets the same auth
+cookies as password login. The client uses `NEXT_PUBLIC_GOOGLE_CLIENT_ID` with
+the same value; no client secret, redirect URI or callback route is needed for
+this flow. Register each client origin, such as `http://localhost:3000`, in the
+Google Cloud OAuth client's Authorized JavaScript origins.
 
 The optional redirect/PKCE flow uses `GET /api/auth/google`, which stores
 single-use state and a PKCE verifier in Redis, then redirects to Google.

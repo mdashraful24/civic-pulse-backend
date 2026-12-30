@@ -16,6 +16,7 @@ import {
 	createGoogleAuthorizationUrl,
 	exchangeGoogleCode,
 	type GoogleProfile,
+	verifyGoogleAccessToken,
 	verifyGoogleIdToken,
 } from "./google.provider";
 
@@ -224,6 +225,15 @@ export const completeGoogleIdTokenSignIn = async (
 	ctx: SessionContext,
 ): Promise<AuthResult> => {
 	const profile = await verifyGoogleIdToken(idToken);
+	const user = await resolveGoogleUser(profile);
+	return createSession(user, ctx);
+};
+
+export const completeGoogleAccessTokenSignIn = async (
+	accessToken: string,
+	ctx: SessionContext,
+): Promise<AuthResult> => {
+	const profile = await verifyGoogleAccessToken(accessToken);
 	const user = await resolveGoogleUser(profile);
 	return createSession(user, ctx);
 };

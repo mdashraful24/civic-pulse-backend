@@ -5,13 +5,13 @@ import app from "../../../app";
 const { mocks } = vi.hoisted(() => ({
 	mocks: {
 		complete: vi.fn(),
-		completeIdToken: vi.fn(),
+		completeAccessToken: vi.fn(),
 	},
 }));
 
 vi.mock("./google.provider", () => ({
 	isGoogleConfigured: vi.fn(() => true),
-	isGoogleIdTokenConfigured: vi.fn(() => true),
+	isGoogleClientIdConfigured: vi.fn(() => true),
 }));
 
 vi.mock("./auth.oauth.service", () => ({
@@ -19,7 +19,7 @@ vi.mock("./auth.oauth.service", () => ({
 		async () => "https://accounts.google.com/o/oauth2/v2/auth?state=test",
 	),
 	completeGoogleSignIn: mocks.complete,
-	completeGoogleIdTokenSignIn: mocks.completeIdToken,
+	completeGoogleAccessTokenSignIn: mocks.completeAccessToken,
 }));
 
 beforeEach(() => {
@@ -29,7 +29,7 @@ beforeEach(() => {
 		accessToken: "access-token",
 		refreshToken: "refresh-token",
 	});
-	mocks.completeIdToken.mockResolvedValue({
+	mocks.completeAccessToken.mockResolvedValue({
 		user: { id: "11111111-1111-4111-8111-111111111111" },
 		accessToken: "access-token",
 		refreshToken: "refresh-token",
@@ -43,30 +43,30 @@ describe("Google OAuth routes", () => {
 		expect(response.status).toBe(200);
 		expect(response.body.data).toEqual({
 			enabled: true,
-			idTokenEnabled: true,
+			popupEnabled: true,
 			redirectEnabled: true,
 		});
 	});
 
-	it("exchanges a Google ID token and sets session cookies", async () => {
+	it("exchanges a Google access token and sets session cookies", async () => {
 		const response = await request(app)
 			.post("/api/auth/google")
-			.send({ idToken: "id-token" });
+			.send({ accessToken: "access-token-from-google" });
 
 		expect(response.status).toBe(200);
 		expect(response.body.data.id).toBe("11111111-1111-4111-8111-111111111111");
 		expect(response.headers["set-cookie"]).toBeDefined();
-		expect(mocks.completeIdToken).toHaveBeenCalledWith(
-			"id-token",
+		expect(mocks.completeAccessToken).toHaveBeenCalledWith(
+			"access-token-from-google",
 			expect.any(Object),
 		);
 	});
 
-	it("rejects a missing Google ID token", async () => {
+	it("rejects a missing Google access token", async () => {
 		const response = await request(app).post("/api/auth/google").send({});
 
 		expect(response.status).toBe(400);
-		expect(mocks.completeIdToken).not.toHaveBeenCalled();
+		expect(mocks.completeAccessToken).not.toHaveBeenCalled();
 	});
 
 	it("redirects to the Google consent screen", async () => {

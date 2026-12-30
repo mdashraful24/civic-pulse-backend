@@ -34,11 +34,13 @@ vi.mock("../../logger", () => ({ default: { warn: vi.fn() } }));
 import {
 	createGoogleAuthorizationUrl,
 	exchangeGoogleCode,
-	isGoogleIdTokenConfigured,
+	isGoogleClientIdConfigured,
+	verifyGoogleAccessToken,
 	verifyGoogleIdToken,
 } from "./google.provider";
 
 const verifyIdTokenSpy = vi.spyOn(OAuth2Client.prototype, "verifyIdToken");
+const getTokenInfoSpy = vi.spyOn(OAuth2Client.prototype, "getTokenInfo");
 const fetchMock = vi.fn();
 const state = "a".repeat(43);
 
@@ -57,6 +59,7 @@ beforeEach(() => {
 	redisMock.isOpen = true;
 	fetchMock.mockReset();
 	verifyIdTokenSpy.mockReset();
+	getTokenInfoSpy.mockReset();
 	vi.stubGlobal("fetch", fetchMock);
 	vi.clearAllMocks();
 });
@@ -152,7 +155,7 @@ describe("Google OAuth provider", () => {
 			}),
 		} as never);
 
-		expect(isGoogleIdTokenConfigured()).toBe(true);
+		expect(isGoogleClientIdConfigured()).toBe(true);
 		await expect(verifyGoogleIdToken("id-token")).resolves.toMatchObject({
 			sub: "google-user-2",
 			email: "id-token@example.com",
@@ -162,6 +165,68 @@ describe("Google OAuth provider", () => {
 			idToken: "id-token",
 			audience: "client-id",
 		});
+	});
+
+	it("verifies a popup access token and retrieves the Google profile", async () => {
+		configMock.google_client_secret = "";
+		configMock.google_redirect_uri = "";
+		getTokenInfoSpy.mockResolvedValue({
+			aud: "client-id",
+			user_id: "google-user-popup",
+		} as never);
+		fetchMock.mockResolvedValueOnce(
+			jsonResponse({
+				sub: "google-user-popup",
+				email: "popup@example.com",
+				email_verified: true,
+				name: "Popup User",
+			}),
+		);
+
+		await expect(
+			verifyGoogleAccessToken("popup-access-token"),
+		).resolves.toMatchObject({
+			sub: "google-user-popup",
+			email: "popup@example.com",
+			email_verified: true,
+		});
+		expect(getTokenInfoSpy).toHaveBeenCalledWith("popup-access-token");
+		expect(fetchMock).toHaveBeenCalledWith(
+			"https://www.googleapis.com/oauth2/v3/userinfo",
+			expect.objectContaining({
+				headers: { authorization: "Bearer popup-access-token" },
+			}),
+		);
+	});
+
+	it("rejects popup access tokens issued to a different client", async () => {
+		getTokenInfoSpy.mockResolvedValue({
+			aud: "another-client",
+			user_id: "google-user-popup",
+		} as never);
+
+		await expect(
+			verifyGoogleAccessToken("popup-access-token"),
+		).rejects.toMatchObject({ statusCode: 401 });
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it("rejects popup access tokens without a verified email", async () => {
+		getTokenInfoSpy.mockResolvedValue({
+			aud: "client-id",
+			user_id: "google-user-popup",
+		} as never);
+		fetchMock.mockResolvedValueOnce(
+			jsonResponse({
+				sub: "google-user-popup",
+				email: "popup@example.com",
+				email_verified: false,
+			}),
+		);
+
+		await expect(
+			verifyGoogleAccessToken("popup-access-token"),
+		).rejects.toMatchObject({ statusCode: 403 });
 	});
 
 	it("rejects invalid Google ID tokens", async () => {
@@ -190,7 +255,7 @@ describe("Google OAuth provider", () => {
 	it("fails closed when ID-token sign-in has no client ID", async () => {
 		configMock.google_client_id = "";
 
-		expect(isGoogleIdTokenConfigured()).toBe(false);
+		expect(isGoogleClientIdConfigured()).toBe(false);
 		await expect(verifyGoogleIdToken("id-token")).rejects.toMatchObject({
 			statusCode: 503,
 		});

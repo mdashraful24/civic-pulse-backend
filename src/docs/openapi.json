@@ -331,14 +331,14 @@
 			},
 			"post": {
 				"tags": ["Auth"],
-				"summary": "Sign in with a Google ID token",
-				"description": "Verifies a Google Identity Services credential using only the configured Google client ID, then links or creates a verified account and sets auth cookies.",
+				"summary": "Sign in with a Google popup access token",
+				"description": "Verifies a popup access token issued to the configured Google client ID, retrieves the verified Google profile, then links or creates the account and sets auth cookies.",
 				"security": [],
 				"requestBody": {
 					"required": true,
 					"content": {
 						"application/json": {
-							"schema": { "$ref": "#/components/schemas/GoogleIdTokenRequest" }
+							"schema": { "$ref": "#/components/schemas/GoogleAccessTokenRequest" }
 						}
 					}
 				},
@@ -2588,19 +2588,19 @@
 			},
 			"GoogleStatus": {
 				"type": "object",
-				"required": ["enabled", "idTokenEnabled", "redirectEnabled"],
+				"required": ["enabled", "popupEnabled", "redirectEnabled"],
 				"properties": {
 					"enabled": { "type": "boolean" },
-					"idTokenEnabled": { "type": "boolean" },
+					"popupEnabled": { "type": "boolean" },
 					"redirectEnabled": { "type": "boolean" }
 				}
 			},
-			"GoogleIdTokenRequest": {
+			"GoogleAccessTokenRequest": {
 				"type": "object",
-				"required": ["idToken"],
+				"required": ["accessToken"],
 				"additionalProperties": false,
 				"properties": {
-					"idToken": {
+					"accessToken": {
 						"type": "string",
 						"minLength": 1,
 						"maxLength": 10000

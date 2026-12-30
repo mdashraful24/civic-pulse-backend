@@ -68,14 +68,25 @@ vi.mock("./google.provider", () => ({
 		email_verified: true,
 		name: "Taylor Citizen",
 	})),
+	verifyGoogleAccessToken: vi.fn(async () => ({
+		sub: "google-user-1",
+		email: "user@example.com",
+		email_verified: true,
+		name: "Taylor Citizen",
+	})),
 }));
 
 import {
+	completeGoogleAccessTokenSignIn,
 	completeGoogleIdTokenSignIn,
 	completeGoogleSignIn,
 	startGoogleSignIn,
 } from "./auth.oauth.service";
-import { exchangeGoogleCode, verifyGoogleIdToken } from "./google.provider";
+import {
+	exchangeGoogleCode,
+	verifyGoogleAccessToken,
+	verifyGoogleIdToken,
+} from "./google.provider";
 
 const callbackInput = { code: "code-123", state: "a".repeat(43) };
 const ctx = { userAgent: "test-agent", ipAddress: "127.0.0.1" };
@@ -92,6 +103,12 @@ beforeEach(() => {
 		name: "Taylor Citizen",
 	});
 	vi.mocked(verifyGoogleIdToken).mockResolvedValue({
+		sub: "google-user-1",
+		email: "user@example.com",
+		email_verified: true,
+		name: "Taylor Citizen",
+	});
+	vi.mocked(verifyGoogleAccessToken).mockResolvedValue({
 		sub: "google-user-1",
 		email: "user@example.com",
 		email_verified: true,
@@ -189,6 +206,38 @@ describe("Google OAuth service", () => {
 			emailVerified: true,
 		});
 		expect(prismaMock.session.create).toHaveBeenCalled();
+	});
+
+	it("creates a session from a verified Google popup access token", async () => {
+		const result = await completeGoogleAccessTokenSignIn(
+			"popup-access-token",
+			ctx,
+		);
+
+		expect(verifyGoogleAccessToken).toHaveBeenCalledWith("popup-access-token");
+		expect(result.user).toMatchObject({
+			email: "user@example.com",
+			emailVerified: true,
+		});
+		expect(prismaMock.session.create).toHaveBeenCalled();
+	});
+
+	it("links a popup access token to an existing verified user by email", async () => {
+		prismaMock.user.findUnique.mockResolvedValue(fixtures.user);
+
+		const result = await completeGoogleAccessTokenSignIn(
+			"popup-access-token",
+			ctx,
+		);
+
+		expect(result.user.id).toBe(fixtures.user.id);
+		expect(prismaMock.oAuthAccount.create).toHaveBeenCalledWith({
+			data: {
+				userId: fixtures.user.id,
+				provider: "GOOGLE",
+				providerAccountId: "google-user-1",
+			},
+		});
 	});
 
 	it("links an ID token to an existing verified user by email", async () => {

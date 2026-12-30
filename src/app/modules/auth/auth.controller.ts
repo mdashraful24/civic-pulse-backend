@@ -16,8 +16,8 @@ import { AuthService } from "./auth.service";
 import type {
 	ChangePasswordInput,
 	ForgotPasswordInput,
+	GoogleAccessTokenInput,
 	GoogleCallbackQuery,
-	GoogleIdTokenInput,
 	LoginInput,
 	RegisterInput,
 	ResendOtpInput,
@@ -25,8 +25,8 @@ import type {
 	VerifyEmailInput,
 } from "./auth.validation";
 import {
+	isGoogleClientIdConfigured,
 	isGoogleConfigured,
-	isGoogleIdTokenConfigured,
 } from "./google.provider";
 
 const sessionContext = (req: Pick<Request, "get" | "ip">) => ({
@@ -209,16 +209,16 @@ const googleStatus = catchAsync(async (_req, res) => {
 		success: true,
 		message: "Google sign-in status retrieved.",
 		data: {
-			enabled: isGoogleIdTokenConfigured() || isGoogleConfigured(),
-			idTokenEnabled: isGoogleIdTokenConfigured(),
+			enabled: isGoogleClientIdConfigured() || isGoogleConfigured(),
+			popupEnabled: isGoogleClientIdConfigured(),
 			redirectEnabled: isGoogleConfigured(),
 		},
 	});
 });
 
-const googleIdTokenSignIn = catchAsync(async (req, res) => {
-	const result = await GoogleOAuthService.completeGoogleIdTokenSignIn(
-		(req.body as GoogleIdTokenInput).idToken,
+const googleAccessTokenSignIn = catchAsync(async (req, res) => {
+	const result = await GoogleOAuthService.completeGoogleAccessTokenSignIn(
+		(req.body as GoogleAccessTokenInput).accessToken,
 		sessionContext(req),
 	);
 
@@ -276,7 +276,7 @@ export const AuthController = {
 	forgotPassword,
 	resetPassword,
 	googleStatus,
-	googleIdTokenSignIn,
+	googleAccessTokenSignIn,
 	googleStart,
 	googleCallback,
 };

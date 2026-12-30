@@ -2,16 +2,16 @@ import { seedIssues } from "../prisma/all-seeds/issues.seed";
 import { seedUsers } from "../prisma/all-seeds/seed";
 import app from "./app";
 import config, { assertRuntimeConfig } from "./app/config";
-import {
-	isGoogleConfigured,
-	isGoogleIdTokenConfigured,
-} from "./app/modules/auth/google.provider";
 import { closeEmailQueue } from "./app/jobs/email.queue";
 import { isCloudinaryConfigured } from "./app/lib/cloudinary";
 import { isEmailConfigured, transporter } from "./app/lib/nodemailer";
 import { prisma } from "./app/lib/prisma";
 import { connectRedis } from "./app/lib/redis";
 import logger from "./app/logger";
+import {
+	isGoogleClientIdConfigured,
+	isGoogleConfigured,
+} from "./app/modules/auth/google.provider";
 
 const start = async () => {
 	assertRuntimeConfig();
@@ -50,13 +50,13 @@ const start = async () => {
 		);
 	}
 
-	if (!isGoogleIdTokenConfigured() && !isGoogleConfigured()) {
+	if (!isGoogleClientIdConfigured() && !isGoogleConfigured()) {
 		logger.warn(
 			"Google sign-in is not configured. Google sign-in endpoints will return 503.",
 		);
 	} else if (!isGoogleConfigured()) {
 		logger.info(
-			"Google redirect sign-in is not configured; ID-token sign-in is available.",
+			"Google redirect sign-in is not configured; popup sign-in is available.",
 		);
 	}
 
