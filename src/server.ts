@@ -2,7 +2,10 @@ import { seedIssues } from "../prisma/all-seeds/issues.seed";
 import { seedUsers } from "../prisma/all-seeds/seed";
 import app from "./app";
 import config, { assertRuntimeConfig } from "./app/config";
-import { isGoogleConfigured } from "./app/modules/auth/google.provider";
+import {
+	isGoogleConfigured,
+	isGoogleIdTokenConfigured,
+} from "./app/modules/auth/google.provider";
 import { closeEmailQueue } from "./app/jobs/email.queue";
 import { isCloudinaryConfigured } from "./app/lib/cloudinary";
 import { isEmailConfigured, transporter } from "./app/lib/nodemailer";
@@ -47,9 +50,13 @@ const start = async () => {
 		);
 	}
 
-	if (!isGoogleConfigured()) {
+	if (!isGoogleIdTokenConfigured() && !isGoogleConfigured()) {
 		logger.warn(
-			"Google OAuth is not configured. Google sign-in endpoints will return 503.",
+			"Google sign-in is not configured. Google sign-in endpoints will return 503.",
+		);
+	} else if (!isGoogleConfigured()) {
+		logger.info(
+			"Google redirect sign-in is not configured; ID-token sign-in is available.",
 		);
 	}
 

@@ -4,18 +4,18 @@ import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import { hashPassword } from "../../utils/password";
 import { sanitizeText } from "../../utils/sanitize";
+import type { AuthResult, SessionContext } from "./auth.interface";
+import { PUBLIC_USER_SELECT } from "./auth.interface";
 import {
 	buildSessionData,
 	buildTokens,
 	normalizeEmail,
 	type TokenSubject,
 } from "./auth.service";
-import type { AuthResult, SessionContext } from "./auth.interface";
-import { PUBLIC_USER_SELECT } from "./auth.interface";
 import {
-	type GoogleProfile,
 	createGoogleAuthorizationUrl,
 	exchangeGoogleCode,
+	type GoogleProfile,
 	verifyGoogleIdToken,
 } from "./google.provider";
 

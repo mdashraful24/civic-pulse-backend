@@ -11,23 +11,23 @@ import {
 } from "../../utils/cookie";
 import { sanitizeText } from "../../utils/sanitize";
 import { sendResponse } from "../../utils/sendResponse";
-import { AuthService } from "./auth.service";
 import * as GoogleOAuthService from "./auth.oauth.service";
-import {
-	isGoogleConfigured,
-	isGoogleIdTokenConfigured,
-} from "./google.provider";
+import { AuthService } from "./auth.service";
 import type {
 	ChangePasswordInput,
+	ForgotPasswordInput,
 	GoogleCallbackQuery,
 	GoogleIdTokenInput,
-	ForgotPasswordInput,
 	LoginInput,
 	RegisterInput,
 	ResendOtpInput,
 	ResetPasswordInput,
 	VerifyEmailInput,
 } from "./auth.validation";
+import {
+	isGoogleConfigured,
+	isGoogleIdTokenConfigured,
+} from "./google.provider";
 
 const sessionContext = (req: Pick<Request, "get" | "ip">) => ({
 	userAgent:
